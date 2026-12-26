@@ -10,8 +10,8 @@ namespace ospfd {
 
 struct RouteEntry {
     uint32_t destination;
-    uint32_t next_hop;
-    uint32_t outgoing_neighbor;
+    std::vector<uint32_t> next_hops;          // immediate neighbor router IDs
+    std::vector<uint32_t> outgoing_neighbors; // same as next_hops in p2p model
     uint32_t cost;
 };
 

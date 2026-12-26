@@ -32,6 +32,8 @@ public:
     Neighbor* find(uint32_t router_id);
     const Neighbor* find(uint32_t router_id) const;
     std::vector<Neighbor*> all();
+    std::vector<Neighbor*> full_neighbors();
+    std::vector<uint32_t> full_neighbor_ids();
 
     void on_hello_received(uint32_t router_id, const std::vector<uint32_t>& neighbor_list);
     void mark_dead(uint32_t router_id);

@@ -49,6 +49,26 @@ std::vector<Neighbor*> NeighborTable::all() {
     return result;
 }
 
+std::vector<Neighbor*> NeighborTable::full_neighbors() {
+    std::vector<Neighbor*> result;
+    for (auto& pair : neighbors_) {
+        if (pair.second.state == NeighborState::Full) {
+            result.push_back(&pair.second);
+        }
+    }
+    return result;
+}
+
+std::vector<uint32_t> NeighborTable::full_neighbor_ids() {
+    std::vector<uint32_t> result;
+    for (auto& pair : neighbors_) {
+        if (pair.second.state == NeighborState::Full) {
+            result.push_back(pair.first);
+        }
+    }
+    return result;
+}
+
 void NeighborTable::on_hello_received(uint32_t router_id, const std::vector<uint32_t>& neighbor_list) {
     auto it = neighbors_.find(router_id);
     if (it == neighbors_.end()) {
@@ -58,13 +78,16 @@ void NeighborTable::on_hello_received(uint32_t router_id, const std::vector<uint
     Neighbor& n = it->second;
     n.last_hello = std::chrono::steady_clock::now();
 
-    if (n.state == NeighborState::Down) {
-        n.state = NeighborState::Init;
-    }
-
     bool lists_us = std::find(neighbor_list.begin(), neighbor_list.end(), my_router_id_) != neighbor_list.end();
-    if (lists_us && n.state != NeighborState::TwoWay) {
-        n.state = NeighborState::TwoWay;
+
+    if (lists_us) {
+        // Simplified state machine: hearing our own Router ID in the neighbor's
+        // Hello list means the link is bidirectional, so move directly to Full.
+        if (n.state != NeighborState::Full) {
+            n.state = NeighborState::Full;
+        }
+    } else if (n.state == NeighborState::Down) {
+        n.state = NeighborState::Init;
     }
 }
 

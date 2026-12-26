@@ -18,9 +18,12 @@ struct LsaKey {
 
 class Lsdb {
 public:
-    void install(Lsa lsa);
+    // Returns true if the LSA was installed (it was newer than the stored copy,
+    // or no copy existed).
+    bool install(Lsa lsa);
     bool has(const LsaKey& key) const;
     const Lsa* get(const LsaKey& key) const;
+    void remove(const LsaKey& key);
 
     // Returns true if candidate is newer than the stored copy (or no copy exists).
     bool is_newer(const Lsa& candidate) const;

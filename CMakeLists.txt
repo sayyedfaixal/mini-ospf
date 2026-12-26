@@ -20,8 +20,9 @@ if(ENABLE_ASAN)
     endif()
 endif()
 
-add_executable(ospfd
-    src/main.cpp
+# Common object library: everything except main() so tests can reuse it without
+# pulling in the daemon's main symbol.
+add_library(ospfd_common OBJECT
     src/config.cpp
     src/net.cpp
     src/packet.cpp
@@ -35,22 +36,38 @@ add_executable(ospfd
     src/cli.cpp
 )
 
+target_include_directories(ospfd_common PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+add_executable(ospfd
+    src/main.cpp
+    $<TARGET_OBJECTS:ospfd_common>
+)
+
 target_include_directories(ospfd PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
 if(WIN32)
+    target_link_libraries(ospfd_common PUBLIC ws2_32)
     target_link_libraries(ospfd PRIVATE ws2_32)
 endif()
 
-# Optional: unit tests with GoogleTest.
-option(BUILD_TESTS "Build unit tests with GoogleTest" OFF)
+# Optional: unit tests with a lightweight built-in runner (no external deps).
+option(BUILD_TESTS "Build unit tests" OFF)
 if(BUILD_TESTS)
-    find_package(GTest REQUIRED)
     enable_testing()
     add_executable(ospfd_tests
+        tests/test_main.cpp
         tests/test_packet.cpp
+        tests/test_lsdb.cpp
+        tests/test_spf.cpp
+        $<TARGET_OBJECTS:ospfd_common>
     )
     target_include_directories(ospfd_tests PRIVATE include)
-    target_link_libraries(ospfd_tests GTest::GTest ospfd_common)
+    if(WIN32)
+        target_link_libraries(ospfd_tests PRIVATE ws2_32)
+    endif()
+    add_test(NAME ospfd_unit_tests COMMAND ospfd_tests)
 endif()

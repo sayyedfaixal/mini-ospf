@@ -1,7 +1,10 @@
 build/
+build_test/
 *.o
 *.exe
 /ospfd
 .vscode/
 .idea/
 *.log
+__pycache__/
+*.pyc
